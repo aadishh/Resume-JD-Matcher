@@ -166,7 +166,7 @@ See [DEPLOYMENT.md](DEPLOYMENT.md) for detailed instructions.
 4. Add `GOOGLE_API_KEY` environment variable
 5. Deploy!
 
-Your app will be live at: `https://your-app-name.onrender.com`
+Your app will be live at: `https://resume-jd-matcher-r5nw.onrender.com`
 
 ### Deploy to Other Platforms
 
