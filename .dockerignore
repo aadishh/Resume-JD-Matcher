@@ -1,0 +1,27 @@
+# Git & IDEs
+.git/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+
+# Python Cache & Environments
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+env/
+.env
+.env.local
+
+# Databases & Runtime State
+*.db
+*.sqlite3
+data/
+logs/
+*.log
+
+# Test Artifacts
+.pytest_cache/
+.coverage
+htmlcov/

@@ -1,82 +1,536 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Resume-JD Matcher</title>
+    <title>CareerMatch AI – AI-Powered Resume & Job Intelligence Platform</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Phosphor Icons for modern SaaS icons -->
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css"/>
 </head>
 <body>
-    <div class="container">
-        <h1>🎯 Resume-JD Matcher</h1>
-        <p class="subtitle">
-            Check if you're eligible for your dream job! Upload your resume and job description to discover:<br>
-            ✓ Your matching skills &nbsp;&nbsp; ✗ Skills you need to learn &nbsp;&nbsp; 💡 What to do next
-        </p>
-        
-        <div class="input-section">
-            <div class="input-group">
-                <label>📄 Upload Resume (Required)</label>
-                <div class="file-input-wrapper">
-                    <input type="file" id="resumeFile" accept=".pdf,.docx,.txt" required>
-                    <label for="resumeFile" class="file-input-label">Choose Resume File</label>
-                    <span class="file-name" id="resumeFileName">No file chosen</span>
+
+    <!-- -------------------------------------------------------------
+         Top Navigation Bar
+    ------------------------------------------------------------- -->
+    <header class="navbar">
+        <div class="nav-container">
+            <div class="brand" onclick="navigateTo('landing')">
+                <div class="brand-icon">
+                    <i class="ph ph-crosshair"></i>
+                </div>
+                <span>CareerMatch<span style="color: var(--primary);">AI</span></span>
+            </div>
+
+            <nav>
+                <ul class="nav-links">
+                    <li><a class="nav-item active" data-view="landing" onclick="navigateTo('landing')">Overview</a></li>
+                    <li><a class="nav-item" data-view="matcher" onclick="navigateTo('matcher')">AI Matcher</a></li>
+                    <li><a class="nav-item" data-view="analyzer" onclick="navigateTo('analyzer')">ATS Analyzer</a></li>
+                    <li><a class="nav-item" data-view="optimizer" onclick="navigateTo('optimizer')">Resume Optimizer</a></li>
+                    <li><a class="nav-item" data-view="compare" onclick="navigateTo('compare')">Job Comparison</a></li>
+                    <li id="nav-roadmap-item" style="display:none;"><a class="nav-item" data-view="roadmap" onclick="navigateTo('roadmap')">Skill Roadmap</a></li>
+                    <li id="nav-history-item" style="display:none;"><a class="nav-item" data-view="history" onclick="navigateTo('history')">History</a></li>
+                    <li id="nav-dash-item" style="display:none;"><a class="nav-item" data-view="dashboard" onclick="navigateTo('dashboard')">Dashboard</a></li>
+                </ul>
+            </nav>
+
+            <div class="nav-actions">
+                <button class="btn-icon" id="themeToggleBtn" title="Toggle Dark/Light Mode" onclick="toggleTheme()">
+                    <i class="ph ph-sun" id="themeIcon"></i>
+                </button>
+
+                <div id="authLoggedOut">
+                    <button class="btn btn-secondary btn-sm" onclick="openAuthModal('login')">Sign In</button>
+                    <button class="btn btn-primary btn-sm" onclick="openAuthModal('register')">Get Started</button>
+                </div>
+
+                <div id="authLoggedIn" style="display:none; align-items:center; gap:8px;">
+                    <button class="btn btn-secondary btn-sm" onclick="navigateTo('dashboard')">
+                        <i class="ph ph-user"></i> <span id="userDisplayName">Account</span>
+                    </button>
+                    <button class="btn btn-secondary btn-sm" title="Sign Out" onclick="signOut()">
+                        <i class="ph ph-sign-out"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- -------------------------------------------------------------
+         Main Content Area & Views
+    ------------------------------------------------------------- -->
+    <main class="main-content">
+
+        <!-- 1. VIEW: LANDING PAGE -->
+        <section id="view-landing" class="view-section active">
+            <div class="hero">
+                <div class="badge-pill">
+                    <i class="ph ph-sparkle"></i> Gemini 2.5 Flash & Semantic Engine v2.0
+                </div>
+                <h1>Career Intelligence Platform for High-Growth Candidates</h1>
+                <p>
+                    Stop applying blindly. Analyze your resume against real job descriptions, 
+                    uncover technical skill gaps, verify ATS compatibility, and unlock personalized learning roadmaps.
+                </p>
+                <div class="hero-cta">
+                    <button class="btn btn-primary btn-lg" onclick="navigateTo('matcher')">
+                        <i class="ph ph-play"></i> Launch AI Job Matcher
+                    </button>
+                    <button class="btn btn-secondary btn-lg" onclick="navigateTo('analyzer')">
+                        <i class="ph ph-file-text"></i> Audit Resume Quality
+                    </button>
                 </div>
             </div>
 
-            <div class="input-group">
-                <label>📋 Job Description</label>
-                <div class="tabs">
-                    <button class="tab active" onclick="switchTab('text')">Paste Text</button>
-                    <button class="tab" onclick="switchTab('file')">Upload File</button>
+            <!-- Features Grid -->
+            <div class="features-grid">
+                <div class="feature-card" onclick="navigateTo('matcher')">
+                    <div class="feature-icon"><i class="ph ph-target"></i></div>
+                    <h3>Deterministic Match Scoring</h3>
+                    <p>Transparent, mathematical rubric evaluating technical skills (45%), experience seniority (25%), education (15%), and relevant domain projects (15%).</p>
                 </div>
-                <div id="jd-text" class="tab-content active">
-                    <textarea id="jobDescText" rows="10" placeholder="Paste job description here..."></textarea>
+                <div class="feature-card" onclick="navigateTo('matcher')">
+                    <div class="feature-icon"><i class="ph ph-tree-structure"></i></div>
+                    <h3>Semantic Skill Matching</h3>
+                    <p>Intelligently recognizes related technologies (Flask ↔ FastAPI, React ↔ Next.js, Postgres ↔ MySQL) rather than naive keyword matching.</p>
                 </div>
-                <div id="jd-file" class="tab-content">
-                    <div class="file-input-wrapper">
-                        <input type="file" id="jobDescFile" accept=".pdf,.docx,.txt">
-                        <label for="jobDescFile" class="file-input-label">Choose JD File</label>
-                        <span class="file-name" id="jdFileName">No file chosen</span>
+                <div class="feature-card" onclick="navigateTo('analyzer')">
+                    <div class="feature-icon"><i class="ph ph-check-circle"></i></div>
+                    <h3>ATS Compatibility Audit</h3>
+                    <p>Sniffs document structure, section headers, metrics density, and contact credentials to ensure ATS parsing without rejection.</p>
+                </div>
+                <div class="feature-card" onclick="navigateTo('optimizer')">
+                    <div class="feature-icon"><i class="ph ph-pencil-line"></i></div>
+                    <h3>Resume Bullet Optimizer</h3>
+                    <p>Rewrites weak bullet points into high-impact, action-driven statements with verified action verbs. Zero hallucinated metrics.</p>
+                </div>
+                <div class="feature-card" onclick="navigateTo('compare')">
+                    <div class="feature-icon"><i class="ph ph-columns"></i></div>
+                    <h3>Multi-Job Comparison</h3>
+                    <p>Evaluate your single resume against up to 6 different company job descriptions simultaneously to identify your highest-probability target.</p>
+                </div>
+                <div class="feature-card" onclick="navigateTo('roadmap')">
+                    <div class="feature-icon"><i class="ph ph-graduation-cap"></i></div>
+                    <h3>Personalized Skill Roadmap</h3>
+                    <p>Prioritized learning paths for identified missing skills, complete with curated free documentation, interactive labs, and portfolio project ideas.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. VIEW: USER DASHBOARD -->
+        <section id="view-dashboard" class="view-section">
+            <div class="card-header" style="border:none; padding:0 0 20px 0;">
+                <div>
+                    <h2>Career Intelligence Dashboard</h2>
+                    <p style="color:var(--text-muted); font-size:0.95rem;">Monitor your resume health, match history, and learning progress.</p>
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="navigateTo('matcher')">
+                    <i class="ph ph-plus"></i> New Match Analysis
+                </button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Stored Resumes</div>
+                    <div class="stat-value" id="dashTotalResumes">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Analyses Performed</div>
+                    <div class="stat-value" id="dashTotalAnalyses">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Identified Skill Gaps</div>
+                    <div class="stat-value" id="dashTotalGaps">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Skills Mastered</div>
+                    <div class="stat-value" style="color:var(--success);" id="dashCompletedSkills">0</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title"><i class="ph ph-clock-counter-clockwise"></i> Recent Match Analyses</div>
+                    <button class="btn btn-secondary btn-sm" onclick="navigateTo('history')">View All</button>
+                </div>
+                <div id="dashRecentHistoryList">
+                    <p style="color:var(--text-muted); text-align:center; padding:20px;">No analyses recorded yet. Run your first comparison to see history.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. VIEW: RESUME ANALYZER (ATS AUDIT) -->
+        <section id="view-analyzer" class="view-section">
+            <div class="card-header" style="border:none; padding:0 0 20px 0;">
+                <div>
+                    <h2>Resume Quality & ATS Compatibility Audit</h2>
+                    <p style="color:var(--text-muted); font-size:0.95rem;">Verify that your document passes ATS parsers and demonstrates quantifiable impact.</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="form-group">
+                    <label class="form-label">Upload Resume (PDF, DOCX, TXT) or Paste Text</label>
+                    <div class="dropzone" id="analyzerDropzone" onclick="document.getElementById('analyzerFileInput').click()">
+                        <div class="dropzone-icon"><i class="ph ph-file-arrow-up"></i></div>
+                        <p style="font-weight:600;">Click to upload or drag & drop resume file</p>
+                        <p style="font-size:0.85rem; color:var(--text-muted);">PDF, DOCX, or TXT (Max 16MB)</p>
+                        <input type="file" id="analyzerFileInput" accept=".pdf,.docx,.txt" style="display:none;" onchange="handleAnalyzerFileUpload(event)">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <textarea class="form-control" id="analyzerText" rows="6" placeholder="Or paste raw resume text here..."></textarea>
+                </div>
+                <button class="btn btn-primary" id="btnRunAudit" onclick="runResumeAudit()">
+                    <i class="ph ph-shield-check"></i> Run Comprehensive ATS Audit
+                </button>
+            </div>
+
+            <!-- Audit Results Display -->
+            <div id="analyzerResults" style="display:none;">
+                <div class="score-banner">
+                    <div class="score-circle" id="atsScoreCircle">
+                        <div class="score-num" id="atsScoreNum">0%</div>
+                        <div class="score-label">ATS Score</div>
+                    </div>
+                    <div>
+                        <h3 id="atsHeading">ATS Readiness Evaluation</h3>
+                        <p style="color:var(--text-muted); font-size:0.95rem; margin-top:4px;" id="atsSummaryText"></p>
+                    </div>
+                </div>
+
+                <div class="input-grid-2">
+                    <div class="card">
+                        <div class="card-title" style="margin-bottom:14px;"><i class="ph ph-list-checks"></i> Standard Section Verification</div>
+                        <ul id="atsSectionsList" style="list-style:none; display:flex; flex-direction:column; gap:8px;"></ul>
+                    </div>
+                    <div class="card">
+                        <div class="card-title" style="margin-bottom:14px;"><i class="ph ph-chart-line-up"></i> Action Verbs & Metrics</div>
+                        <p style="font-size:0.9rem; margin-bottom:10px;">Quantifiable metrics detected: <strong id="atsMetricsCount">0</strong></p>
+                        <div style="font-size:0.9rem; margin-bottom:10px;">Action verbs used:</div>
+                        <div class="skills-wrapper" id="atsVerbsList"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title" style="margin-bottom:12px; color:var(--warning);"><i class="ph ph-warning-circle"></i> Recommended Improvements</div>
+                    <ul id="atsImprovementsList" style="padding-left:20px; line-height:1.7;"></ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. VIEW: AI JOB MATCHER -->
+        <section id="view-matcher" class="view-section">
+            <div class="card-header" style="border:none; padding:0 0 20px 0;">
+                <div>
+                    <h2>AI Job Description Matcher</h2>
+                    <p style="color:var(--text-muted); font-size:0.95rem;">Evaluate your qualification alignment against real job descriptions with deterministic scoring.</p>
+                </div>
+            </div>
+
+            <div class="input-grid-2">
+                <!-- Resume Input Column -->
+                <div class="card">
+                    <div class="card-title" style="margin-bottom:14px;"><i class="ph ph-user-circle"></i> Candidate Resume</div>
+                    <div class="dropzone" id="matcherResumeDropzone" style="padding:16px; margin-bottom:12px;" onclick="document.getElementById('matcherResumeFileInput').click()">
+                        <p style="font-size:0.9rem; font-weight:600;"><i class="ph ph-upload-simple"></i> Upload Resume File</p>
+                        <span id="matcherResumeFileName" style="font-size:0.8rem; color:var(--text-muted);">PDF, DOCX, or TXT</span>
+                        <input type="file" id="matcherResumeFileInput" accept=".pdf,.docx,.txt" style="display:none;" onchange="handleMatcherResumeUpload(event)">
+                    </div>
+                    <textarea class="form-control" id="matcherResumeText" rows="12" placeholder="Paste full resume text here or upload above..."></textarea>
+                </div>
+
+                <!-- Job Description Input Column -->
+                <div class="card">
+                    <div class="card-title" style="margin-bottom:14px;"><i class="ph ph-briefcase"></i> Target Job Description</div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+                        <input type="text" class="form-control" id="matcherJobTitle" placeholder="Job Title (e.g. Senior Backend Engineer)">
+                        <input type="text" class="form-control" id="matcherCompanyName" placeholder="Company Name (e.g. Stripe)">
+                    </div>
+                    <textarea class="form-control" id="matcherJobText" rows="12" placeholder="Paste full job description requirements and responsibilities here..."></textarea>
+                </div>
+            </div>
+
+            <div style="text-align:center; margin-top:16px;">
+                <button class="btn btn-primary btn-lg" id="btnAnalyzeMatch" onclick="runMatchAnalysis()">
+                    <i class="ph ph-sparkle"></i> Run Match Analysis
+                </button>
+            </div>
+        </section>
+
+        <!-- 5. VIEW: MATCH RESULTS -->
+        <section id="view-results" class="view-section">
+            <div class="card-header" style="border:none; padding:0 0 20px 0;">
+                <div>
+                    <h2>Evaluation Results: <span id="resJobTitleHeader" style="color:var(--primary);">Software Engineer</span></h2>
+                    <p style="color:var(--text-muted); font-size:0.95rem;">Company: <strong id="resCompanyHeader">Target Company</strong></p>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn btn-secondary btn-sm" onclick="navigateTo('matcher')"><i class="ph ph-arrow-left"></i> Edit Inputs</button>
+                    <button class="btn btn-primary btn-sm" onclick="navigateTo('roadmap')"><i class="ph ph-graduation-cap"></i> View Skill Roadmap</button>
+                </div>
+            </div>
+
+            <!-- Score Banner -->
+            <div class="score-banner">
+                <div class="score-circle high" id="resScoreCircle">
+                    <div class="score-num" id="resScoreNum">0%</div>
+                    <div class="score-label">Match Score</div>
+                </div>
+                <div style="flex:1;">
+                    <h3 id="resEligibilityTitle">Eligibility Assessment</h3>
+                    <p style="color:var(--text-muted); font-size:1.05rem; margin-top:6px; line-height:1.6;" id="resSummaryText"></p>
+                    <div class="breakdown-row">
+                        <div class="breakdown-item">
+                            <div class="label">Skills Alignment (45%)</div>
+                            <div class="val" id="resSkillsScore">0 / 100</div>
+                        </div>
+                        <div class="breakdown-item">
+                            <div class="label">Experience Seniority (25%)</div>
+                            <div class="val" id="resExpScore">0 / 100</div>
+                        </div>
+                        <div class="breakdown-item">
+                            <div class="label">Education Match (15%)</div>
+                            <div class="val" id="resEduScore">0 / 100</div>
+                        </div>
+                        <div class="breakdown-item">
+                            <div class="label">Domain & Projects (15%)</div>
+                            <div class="val" id="resDomainScore">0 / 100</div>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-        
-        <button class="analyze-btn" onclick="analyze()">Analyze Match</button>
-        
-        <div id="loader" class="loader">
-            <div class="spinner"></div>
-            <div class="loader-text">Checking your eligibility... Please wait</div>
-        </div>
-        
-        <div id="error" class="error"></div>
-        
-        <div id="results" class="results">
-            <div class="score" id="score"></div>
-            
-            <div class="section">
-                <h3>📊 Eligibility Assessment</h3>
-                <p id="summary"></p>
+
+            <!-- Detailed Explanation & Formula -->
+            <div class="card">
+                <div class="card-title" style="margin-bottom:8px;"><i class="ph ph-info"></i> Deterministic Scoring Logic</div>
+                <p style="font-size:0.9rem; color:var(--text-muted);" id="resFormulaExplanation"></p>
+                <p style="font-size:0.95rem; margin-top:8px; line-height:1.6;" id="resDetailedExplanation"></p>
             </div>
-            
-            <div class="section">
-                <h3>✅ Skills You Have</h3>
-                <div id="matchedSkills" class="skills"></div>
+
+            <!-- Skills Categorization Cards -->
+            <div class="input-grid-2">
+                <div class="card">
+                    <div class="card-title" style="color:var(--success); margin-bottom:12px;">
+                        <i class="ph ph-check-fat"></i> Exact Skills Matched (<span id="resExactCount">0</span>)
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:10px;">Direct technical qualifications verified on resume with supporting evidence:</p>
+                    <div id="resExactSkillsList"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title" style="color:var(--info); margin-bottom:12px;">
+                        <i class="ph ph-git-merge"></i> Related & Transferable Skills (<span id="resRelatedCount">0</span>)
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:10px;">Semantically equivalent technologies providing architectural transferability:</p>
+                    <div id="resRelatedSkillsList"></div>
+                </div>
             </div>
-            
-            <div class="section">
-                <h3>📚 Skills You Need to Learn</h3>
-                <div id="missingSkills" class="skills"></div>
+
+            <div class="card">
+                <div class="card-title" style="color:var(--danger); margin-bottom:12px;">
+                    <i class="ph ph-x-circle"></i> Missing Skills & Technical Gaps (<span id="resMissingCount">0</span>)
+                </div>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:10px;">Key requirements absent from resume. Address these to improve qualification rate:</p>
+                <div class="skills-wrapper" id="resMissingSkillsList"></div>
             </div>
-            
-            <div class="section">
-                <h3>💡 What You Should Do Next</h3>
-                <ul id="recommendations"></ul>
+
+            <div class="card">
+                <div class="card-title" style="margin-bottom:12px;"><i class="ph ph-lightbulb"></i> Actionable Next Steps & Recommendations</div>
+                <ul id="resRecommendationsList" style="padding-left:20px; line-height:1.8;"></ul>
             </div>
+        </section>
+
+        <!-- 6. VIEW: RESUME OPTIMIZER -->
+        <section id="view-optimizer" class="view-section">
+            <div class="card-header" style="border:none; padding:0 0 20px 0;">
+                <div>
+                    <h2>Resume Bullet & Content Optimizer</h2>
+                    <p style="color:var(--text-muted); font-size:0.95rem;">Rewrite passive phrasing into high-impact accomplishment bullets with strong action verbs.</p>
+                </div>
+            </div>
+
+            <div class="input-grid-2">
+                <div class="card">
+                    <div class="card-title" style="margin-bottom:14px;"><i class="ph ph-text-align-left"></i> Weak Bullet Point Input</div>
+                    <div class="form-group">
+                        <label class="form-label">Target Role</label>
+                        <input type="text" class="form-control" id="optTargetRole" placeholder="e.g. Senior Backend Engineer">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Original Resume Bullet</label>
+                        <textarea class="form-control" id="optBulletInput" rows="5" placeholder="e.g. Responsible for writing API endpoints in Flask and fixing database bugs."></textarea>
+                    </div>
+                    <button class="btn btn-primary" id="btnRewriteBullet" onclick="rewriteBulletPoint()">
+                        <i class="ph ph-sparkle"></i> Rewrite Bullet Point
+                    </button>
+                </div>
+
+                <div class="card">
+                    <div class="card-title" style="margin-bottom:14px;"><i class="ph ph-magic-wand"></i> Optimized Bullet Suggestions</div>
+                    <div id="optBulletResults" style="display:none;">
+                        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;" id="optCritiqueText"></p>
+                        <div id="optBulletOptionsList" style="display:flex; flex-direction:column; gap:10px;"></div>
+                    </div>
+                    <div id="optBulletPlaceholder" style="text-align:center; padding:40px 20px; color:var(--text-muted);">
+                        <i class="ph ph-lightbulb-filament" style="font-size:2.5rem; margin-bottom:10px;"></i>
+                        <p>Enter a bullet point on the left and click "Rewrite Bullet Point" to generate impact-oriented versions.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Professional Summary Enhancer -->
+            <div class="card" style="margin-top:24px;">
+                <div class="card-title" style="margin-bottom:14px;"><i class="ph ph-user-focus"></i> Executive Summary Enhancer</div>
+                <div class="form-group">
+                    <textarea class="form-control" id="optSummaryInput" rows="4" placeholder="Enter your current professional summary..."></textarea>
+                </div>
+                <button class="btn btn-secondary" onclick="enhanceProfessionalSummary()">
+                    <i class="ph ph-sparkle"></i> Optimize Professional Summary
+                </button>
+                <div id="optSummaryResultBox" style="margin-top:16px; display:none; background-color:var(--bg-card-subtle); padding:16px; border-radius:8px; border:1px solid var(--border);">
+                    <div style="font-weight:600; margin-bottom:6px;">Optimized Summary:</div>
+                    <p id="optSummaryText" style="line-height:1.6;"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. VIEW: JOB COMPARISON MATRIX -->
+        <section id="view-compare" class="view-section">
+            <div class="card-header" style="border:none; padding:0 0 20px 0;">
+                <div>
+                    <h2>Multi-Job Opportunity Comparison</h2>
+                    <p style="color:var(--text-muted); font-size:0.95rem;">Compare your resume against multiple job descriptions simultaneously to determine your highest probability role.</p>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="addJobComparisonSlot()"><i class="ph ph-plus"></i> Add Job Slot</button>
+            </div>
+
+            <div class="card">
+                <div class="form-group">
+                    <label class="form-label">Candidate Resume Text</label>
+                    <textarea class="form-control" id="compareResumeText" rows="5" placeholder="Paste your resume text here..."></textarea>
+                </div>
+
+                <div id="compareSlotsContainer" style="display:flex; flex-direction:column; gap:16px;">
+                    <!-- Job Slot 1 -->
+                    <div class="card" style="margin:0; background-color:var(--bg-card-subtle);">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                            <strong>Job #1</strong>
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:8px;">
+                            <input type="text" class="form-control comp-company" placeholder="Company (e.g. Netflix)">
+                            <input type="text" class="form-control comp-title" placeholder="Job Title (e.g. Full Stack Engineer)">
+                        </div>
+                        <textarea class="form-control comp-text" rows="4" placeholder="Paste job description #1..."></textarea>
+                    </div>
+
+                    <!-- Job Slot 2 -->
+                    <div class="card" style="margin:0; background-color:var(--bg-card-subtle);">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                            <strong>Job #2</strong>
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:8px;">
+                            <input type="text" class="form-control comp-company" placeholder="Company (e.g. Datadog)">
+                            <input type="text" class="form-control comp-title" placeholder="Job Title (e.g. Systems Engineer)">
+                        </div>
+                        <textarea class="form-control comp-text" rows="4" placeholder="Paste job description #2..."></textarea>
+                    </div>
+                </div>
+
+                <div style="text-align:center; margin-top:20px;">
+                    <button class="btn btn-primary btn-lg" id="btnRunComparison" onclick="runJobComparison()">
+                        <i class="ph ph-scales"></i> Run Multi-Job Comparison
+                    </button>
+                </div>
+            </div>
+
+            <!-- Comparison Matrix Results -->
+            <div id="compareResultsSection" style="display:none;">
+                <div class="card-title" style="margin-bottom:16px;"><i class="ph ph-chart-bar"></i> Ranked Opportunity Matrix</div>
+                <div id="compareResultsCards" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:20px;"></div>
+            </div>
+        </section>
+
+        <!-- 8. VIEW: PERSONALIZED SKILL ROADMAP -->
+        <section id="view-roadmap" class="view-section">
+            <div class="card-header" style="border:none; padding:0 0 20px 0;">
+                <div>
+                    <h2>Personalized Technical Learning Roadmap</h2>
+                    <p style="color:var(--text-muted); font-size:0.95rem;">Targeted skill development with curated free resources and practical portfolio project ideas.</p>
+                </div>
+            </div>
+
+            <div class="card" id="roadmapContainer">
+                <div id="roadmapItemsList" style="display:flex; flex-direction:column; gap:18px;">
+                    <p style="color:var(--text-muted); text-align:center; padding:30px;">
+                        No skill gaps currently saved. Run a Job Match analysis to automatically generate your personalized learning roadmap!
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 9. VIEW: ANALYSIS HISTORY -->
+        <section id="view-history" class="view-section">
+            <div class="card-header" style="border:none; padding:0 0 20px 0;">
+                <div>
+                    <h2>Past Resume Match Reports</h2>
+                    <p style="color:var(--text-muted); font-size:0.95rem;">Review and track qualification improvements over time.</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div id="historyReportsList" style="display:flex; flex-direction:column; gap:12px;">
+                    <p style="color:var(--text-muted); text-align:center; padding:30px;">Sign in to save and access your analysis history.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- -------------------------------------------------------------
+         Auth Modal Dialog (Sign In / Register)
+    ------------------------------------------------------------- -->
+    <div class="modal-overlay" id="authModal">
+        <div class="modal-dialog">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h3 id="authModalTitle">Sign In to CareerMatch AI</h3>
+                <button class="btn-icon" onclick="closeAuthModal()"><i class="ph ph-x"></i></button>
+            </div>
+
+            <div style="display:flex; gap:8px; margin-bottom:20px; border-bottom:1px solid var(--border); padding-bottom:8px;">
+                <button class="btn btn-sm btn-secondary" id="authTabLogin" onclick="switchAuthTab('login')">Sign In</button>
+                <button class="btn btn-sm btn-secondary" id="authTabRegister" onclick="switchAuthTab('register')">Register Free</button>
+            </div>
+
+            <form id="authForm" onsubmit="handleAuthSubmit(event)">
+                <div class="form-group" id="authNameGroup" style="display:none;">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" class="form-control" id="authFullName" placeholder="e.g. Alex Chen">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" class="form-control" id="authEmail" required placeholder="alex@example.com">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-control" id="authPassword" required placeholder="••••••••">
+                </div>
+                <div class="form-group" id="authRoleGroup" style="display:none;">
+                    <label class="form-label">Target Role (Optional)</label>
+                    <input type="text" class="form-control" id="authTargetRole" placeholder="e.g. Senior Software Engineer">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%; margin-top:10px;" id="btnAuthSubmit">
+                    Sign In
+                </button>
+            </form>
         </div>
     </div>
-    
-    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container"></div>
+
+    <!-- Frontend Core Application Script -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

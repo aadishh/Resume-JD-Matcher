@@ -1,0 +1,36 @@
+# =================================================================
+# CareerMatch AI – Docker Compose Orchestration
+# =================================================================
+
+version: '3.8'
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: careermatch-ai
+    image: careermatch-ai:latest
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
+      - SECRET_KEY=${SECRET_KEY:-careermatch-docker-secret-change-in-production}
+      - JWT_SECRET=${JWT_SECRET:-careermatch-jwt-docker-secret-change-in-production}
+      - DATABASE_PATH=/app/data/careermatch.db
+    volumes:
+      # Persistent volume for SQLite database across container upgrades/restarts
+      - careermatch_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  careermatch_data:
+    driver: local
