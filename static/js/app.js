@@ -6,15 +6,13 @@ const STATE = {
     token: localStorage.getItem("cm_token") || null,
     user: JSON.parse(localStorage.getItem("cm_user") || "null"),
     currentView: "landing",
-    currentAnalysis: null,
-    theme: localStorage.getItem("cm_theme") || "dark"
+    currentAnalysis: null
 };
 
 // -------------------------------------------------------------
-// Initialization & Theme Handling
+// Initialization
 // -------------------------------------------------------------
 document.addEventListener("DOMContentLoaded", () => {
-    applyTheme(STATE.theme);
     updateAuthUI();
     
     // Check url hash for deep linking
@@ -30,20 +28,6 @@ document.addEventListener("DOMContentLoaded", () => {
         fetchCurrentUser();
     }
 });
-
-function applyTheme(theme) {
-    STATE.theme = theme;
-    localStorage.setItem("cm_theme", theme);
-    document.documentElement.setAttribute("data-theme", theme);
-    const icon = document.getElementById("themeIcon");
-    if (icon) {
-        icon.className = theme === "dark" ? "ph ph-sun" : "ph ph-moon";
-    }
-}
-
-function toggleTheme() {
-    applyTheme(STATE.theme === "dark" ? "light" : "dark");
-}
 
 // -------------------------------------------------------------
 // View Navigation Router
