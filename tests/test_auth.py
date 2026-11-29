@@ -11,11 +11,16 @@ class TestAuthAndIsolation(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         # Point to isolated test database
+        cls._orig_db_path = Config.DATABASE_PATH
+        cls._orig_db_url = Config.DATABASE_URL
         Config.DATABASE_PATH = "test_auth_suite.db"
+        Config.DATABASE_URL = "sqlite:///test_auth_suite.db"
         init_db()
 
     @classmethod
     def tearDownClass(cls):
+        Config.DATABASE_PATH = cls._orig_db_path
+        Config.DATABASE_URL = cls._orig_db_url
         if os.path.exists("test_auth_suite.db"):
             os.remove("test_auth_suite.db")
 

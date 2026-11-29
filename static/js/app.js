@@ -5,7 +5,7 @@
 const STATE = {
     token: localStorage.getItem("cm_token") || null,
     user: JSON.parse(localStorage.getItem("cm_user") || "null"),
-    currentView: "landing",
+    currentView: "auth",
     currentAnalysis: null
 };
 
@@ -14,18 +14,25 @@ const STATE = {
 // -------------------------------------------------------------
 document.addEventListener("DOMContentLoaded", () => {
     updateAuthUI();
-    
-    // Check url hash for deep linking
-    const hash = window.location.hash.replace("#", "");
-    if (hash && document.getElementById(`view-${hash}`)) {
-        navigateTo(hash);
-    } else {
-        navigateTo("landing");
-    }
+    switchAuthTab("login");
 
-    // If authenticated, refresh user stats
+    const hash = window.location.hash.replace("#", "");
     if (STATE.token) {
+        if (hash && hash !== "auth" && document.getElementById(`view-${hash}`)) {
+            navigateTo(hash);
+        } else {
+            navigateTo("landing");
+        }
         fetchCurrentUser();
+    } else {
+        navigateTo("auth");
+    }
+});
+
+window.addEventListener("hashchange", () => {
+    const hash = window.location.hash.replace("#", "");
+    if (hash && document.getElementById(`view-${hash}`) && hash !== STATE.currentView) {
+        navigateTo(hash);
     }
 });
 
@@ -33,11 +40,19 @@ document.addEventListener("DOMContentLoaded", () => {
 // View Navigation Router
 // -------------------------------------------------------------
 function navigateTo(viewName) {
+    if (!STATE.token && viewName !== "auth") {
+        viewName = "auth";
+    } else if (STATE.token && viewName === "auth") {
+        viewName = "landing";
+    }
+
     const targetSection = document.getElementById(`view-${viewName}`);
     if (!targetSection) return;
 
     STATE.currentView = viewName;
-    window.location.hash = viewName;
+    if (window.location.hash !== `#${viewName}`) {
+        window.location.hash = viewName;
+    }
 
     // Toggle active section
     document.querySelectorAll(".view-section").forEach(sec => sec.classList.remove("active"));
@@ -53,6 +68,7 @@ function navigateTo(viewName) {
     });
 
     window.scrollTo({ top: 0, behavior: "smooth" });
+    toggleMobileMenu(false);
 
     // View-specific data fetching
     if (viewName === "dashboard" && STATE.token) {
@@ -69,14 +85,12 @@ function navigateTo(viewName) {
 // -------------------------------------------------------------
 let authMode = "login";
 
-function openAuthModal(mode = "login") {
-    authMode = mode;
+function openAuthPage(mode = "login") {
     switchAuthTab(mode);
-    document.getElementById("authModal").classList.add("active");
-}
-
-function closeAuthModal() {
-    document.getElementById("authModal").classList.remove("active");
+    navigateTo("auth");
+    const focusId = mode === "register" ? "authFullName" : "authEmail";
+    const input = document.getElementById(focusId);
+    if (input) input.focus();
 }
 
 function switchAuthTab(mode) {
@@ -84,11 +98,19 @@ function switchAuthTab(mode) {
     const isReg = mode === "register";
     document.getElementById("authNameGroup").style.display = isReg ? "block" : "none";
     document.getElementById("authRoleGroup").style.display = isReg ? "block" : "none";
+    document.getElementById("authFullName").required = isReg;
     document.getElementById("authModalTitle").textContent = isReg ? "Create CareerMatch Account" : "Sign In to CareerMatch AI";
     document.getElementById("btnAuthSubmit").textContent = isReg ? "Create Free Account" : "Sign In";
 
     document.getElementById("authTabLogin").className = isReg ? "btn btn-sm btn-secondary" : "btn btn-sm btn-primary";
     document.getElementById("authTabRegister").className = isReg ? "btn btn-sm btn-primary" : "btn btn-sm btn-secondary";
+
+    const footerPrompt = document.getElementById("authFooterPrompt");
+    if (footerPrompt) {
+        footerPrompt.innerHTML = isReg
+            ? `Already have an account? <a href="javascript:void(0)" onclick="switchAuthTab('login')">Sign in</a>`
+            : `New to CareerMatch AI? <a href="javascript:void(0)" onclick="switchAuthTab('register')">Create a free account</a>`;
+    }
 }
 
 async function handleAuthSubmit(e) {
@@ -109,10 +131,18 @@ async function handleAuthSubmit(e) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
         });
-        const data = await res.json();
+        const data = await parseJsonSafely(res);
 
         if (!res.ok) {
-            showToast(data.error || "Authentication failed.", "error");
+            const fallback = authMode === "register"
+                ? "We couldn't create your account right now. Please try again."
+                : "Unable to sign in. Please check your credentials and try again.";
+            showToast(getCustomErrorMessage(res, data, fallback), "error");
+            return;
+        }
+
+        if (!data || !data.token) {
+            showToast("Unexpected response from server. Please try again.", "error");
             return;
         }
 
@@ -121,17 +151,41 @@ async function handleAuthSubmit(e) {
         localStorage.setItem("cm_token", data.token);
         localStorage.setItem("cm_user", JSON.stringify(data.user));
 
-        closeAuthModal();
+        document.getElementById("authPassword").value = "";
         updateAuthUI();
         showToast(authMode === "register" ? "Account registered successfully!" : "Signed in successfully!", "success");
-        navigateTo("dashboard");
+        navigateTo("landing");
     } catch (err) {
         showToast("Network error during authentication.", "error");
     }
 }
 
+function toggleMobileMenu(forceState) {
+    const mainNav = document.getElementById("mainNav");
+    const btn = document.getElementById("mobileMenuBtn");
+    const icon = document.getElementById("mobileMenuIcon");
+    if (!mainNav || !btn) return;
+
+    const shouldOpen = typeof forceState === "boolean"
+        ? forceState
+        : !mainNav.classList.contains("mobile-open");
+
+    mainNav.classList.toggle("mobile-open", shouldOpen);
+    btn.setAttribute("aria-expanded", String(shouldOpen));
+    if (icon) {
+        icon.className = shouldOpen ? "ph ph-x" : "ph ph-list";
+    }
+}
+
 function updateAuthUI() {
     const loggedIn = !!STATE.token;
+    const topNavbar = document.getElementById("topNavbar");
+    if (topNavbar) {
+        topNavbar.classList.toggle("is-authenticated", loggedIn);
+    }
+    if (!loggedIn) {
+        toggleMobileMenu(false);
+    }
     document.getElementById("authLoggedOut").style.display = loggedIn ? "none" : "flex";
     const loggedInDiv = document.getElementById("authLoggedIn");
     loggedInDiv.style.display = loggedIn ? "flex" : "none";
@@ -150,9 +204,12 @@ function signOut() {
     STATE.user = null;
     localStorage.removeItem("cm_token");
     localStorage.removeItem("cm_user");
+    const passwordInput = document.getElementById("authPassword");
+    if (passwordInput) passwordInput.value = "";
     updateAuthUI();
+    switchAuthTab("login");
     showToast("Signed out successfully.", "info");
-    navigateTo("landing");
+    navigateTo("auth");
 }
 
 async function fetchCurrentUser() {
@@ -194,9 +251,12 @@ async function uploadFileHelper(file) {
         headers: headers,
         body: formData
     });
-    const data = await res.json();
+    const data = await parseJsonSafely(res);
     if (!res.ok) {
-        throw new Error(data.error || "Upload failed");
+        throw new Error(getCustomErrorMessage(res, data, "We couldn't upload that file. Please try a PDF, DOCX, or TXT file."));
+    }
+    if (!data) {
+        throw new Error("We couldn't read the uploaded file. Please try again.");
     }
     return data;
 }
@@ -271,12 +331,12 @@ async function runMatchAnalysis() {
             })
         });
 
-        const data = await res.json();
+        const data = await parseJsonSafely(res);
         btn.disabled = false;
         btn.innerHTML = `<i class="ph ph-sparkle"></i> Run Match Analysis`;
 
-        if (!res.ok) {
-            showToast(data.error || "Analysis failed.", "error");
+        if (!res.ok || !data) {
+            showToast(getCustomErrorMessage(res, data, "We couldn't complete the match analysis right now. Please try again."), "error");
             return;
         }
 
@@ -426,12 +486,12 @@ async function runResumeAudit() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ resume: resumeText })
         });
-        const data = await res.json();
+        const data = await parseJsonSafely(res);
         btn.disabled = false;
         btn.innerHTML = `<i class="ph ph-shield-check"></i> Run Comprehensive ATS Audit`;
 
-        if (!res.ok) {
-            showToast(data.error || "Audit failed.", "error");
+        if (!res.ok || !data) {
+            showToast(getCustomErrorMessage(res, data, "We couldn't complete the ATS audit right now. Please try again."), "error");
             return;
         }
 
@@ -521,12 +581,12 @@ async function rewriteBulletPoint() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ bullet: bullet, target_role: role })
         });
-        const data = await res.json();
+        const data = await parseJsonSafely(res);
         btn.disabled = false;
         btn.innerHTML = `<i class="ph ph-sparkle"></i> Rewrite Bullet Point`;
 
-        if (!res.ok) {
-            showToast(data.error || "Optimization failed.", "error");
+        if (!res.ok || !data) {
+            showToast(getCustomErrorMessage(res, data, "We couldn't rewrite that bullet point right now. Please try again."), "error");
             return;
         }
 
@@ -582,12 +642,14 @@ async function enhanceProfessionalSummary() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ summary: summary, target_role: "Software Professional" })
         });
-        const data = await res.json();
-        if (res.ok) {
-            document.getElementById("optSummaryResultBox").style.display = "block";
-            document.getElementById("optSummaryText").textContent = data.optimized_summary;
-            showToast("Summary optimized!", "success");
+        const data = await parseJsonSafely(res);
+        if (!res.ok || !data) {
+            showToast(getCustomErrorMessage(res, data, "We couldn't optimize your summary right now. Please try again."), "error");
+            return;
         }
+        document.getElementById("optSummaryResultBox").style.display = "block";
+        document.getElementById("optSummaryText").textContent = data.optimized_summary;
+        showToast("Summary optimized!", "success");
     } catch (e) {
         showToast("Error optimizing summary.", "error");
     }
@@ -613,7 +675,7 @@ function addJobComparisonSlot() {
         <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
             <strong>Job #${compareSlotCount}</strong>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:8px;">
+        <div class="form-grid-2">
             <input type="text" class="form-control comp-company" placeholder="Company">
             <input type="text" class="form-control comp-title" placeholder="Job Title">
         </div>
@@ -660,12 +722,12 @@ async function runJobComparison() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ resume: resumeText, jobs: jobs })
         });
-        const data = await res.json();
+        const data = await parseJsonSafely(res);
         btn.disabled = false;
         btn.innerHTML = `<i class="ph ph-scales"></i> Run Multi-Job Comparison`;
 
-        if (!res.ok) {
-            showToast(data.error || "Comparison failed.", "error");
+        if (!res.ok || !data) {
+            showToast(getCustomErrorMessage(res, data, "We couldn't complete the job comparison right now. Please try again."), "error");
             return;
         }
 
@@ -749,19 +811,19 @@ function renderRoadmapItems(items) {
         const priorityColor = item.priority === "High" ? "var(--danger)" : item.priority === "Medium" ? "var(--warning)" : "var(--info)";
 
         div.innerHTML = `
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
-                <div style="display:flex; align-items:center; gap:10px;">
-                    <input type="checkbox" ${isCompleted ? 'checked' : ''} style="width:18px; height:18px; cursor:pointer;" onchange="toggleSkillGap('${item.id || ''}', this)">
+            <div class="roadmap-item-header">
+                <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                    <input type="checkbox" ${isCompleted ? 'checked' : ''} style="width:18px; height:18px; cursor:pointer; flex-shrink:0;" onchange="toggleSkillGap('${item.id || ''}', this)">
                     <h3 style="font-size:1.15rem; ${isCompleted ? 'text-decoration:line-through; opacity:0.6;' : ''}">
                         ${escapeHtml(item.skill_name)}
                     </h3>
                 </div>
                 <span class="skill-tag" style="border-color:${priorityColor}; color:${priorityColor};">${escapeHtml(item.priority || 'Medium')} Priority</span>
             </div>
-            <p style="font-size:0.92rem; color:var(--text-muted); margin-bottom:12px; padding-left:28px;">
+            <p class="roadmap-item-body" style="font-size:0.92rem; color:var(--text-muted); margin-bottom:12px; padding-left:28px;">
                 ${escapeHtml(item.why_it_matters || '')}
             </p>
-            <div style="padding-left:28px;">
+            <div class="roadmap-item-body" style="padding-left:28px;">
                 <div style="font-size:0.85rem; font-weight:600; margin-bottom:6px;">Curated Free Learning Resources:</div>
                 <ul style="padding-left:18px; margin-bottom:12px; font-size:0.9rem;">
                     ${(item.free_resources || []).map(r => `
@@ -787,10 +849,14 @@ async function toggleSkillGap(gapId, checkbox) {
             method: "POST",
             headers: { "Authorization": `Bearer ${STATE.token}` }
         });
-        if (res.ok) {
-            showToast(checkbox.checked ? "Skill marked as completed!" : "Skill marked in progress.", "success");
-            fetchCurrentUser(); // refresh stats
+        const data = await parseJsonSafely(res);
+        if (!res.ok) {
+            checkbox.checked = !checkbox.checked;
+            showToast(getCustomErrorMessage(res, data, "Couldn't update skill progress. Please try again."), "error");
+            return;
         }
+        showToast(checkbox.checked ? "Skill marked as completed!" : "Skill marked in progress.", "success");
+        fetchCurrentUser(); // refresh stats
     } catch (e) {
         showToast("Failed to update status", "error");
     }
@@ -824,25 +890,19 @@ function renderHistoryList(history) {
 
     history.forEach(item => {
         const div = document.createElement("div");
-        div.style.padding = "16px";
-        div.style.backgroundColor = "var(--bg-card-subtle)";
-        div.style.border = "1px solid var(--border)";
-        div.style.borderRadius = "8px";
-        div.style.display = "flex";
-        div.style.alignItems = "center";
-        div.style.justifyContent = "space-between";
+        div.className = "history-item-card";
 
         const score = item.overall_score || 0;
         const color = score >= 70 ? "var(--success)" : score >= 50 ? "var(--warning)" : "var(--danger)";
 
         div.innerHTML = `
-            <div>
+            <div style="min-width:0; flex:1;">
                 <div style="font-weight:600; font-size:1.05rem;">${escapeHtml(item.job_title)} @ ${escapeHtml(item.company_name)}</div>
                 <div style="font-size:0.85rem; color:var(--text-muted); margin-top:2px;">
                     Resume: ${escapeHtml(item.resume_filename || 'Default')} • ${item.created_at}
                 </div>
             </div>
-            <div style="display:flex; align-items:center; gap:16px;">
+            <div class="history-item-actions">
                 <span style="font-size:1.5rem; font-weight:800; color:${color};">${score}%</span>
                 <button class="btn btn-secondary btn-sm" onclick="loadHistoryItem('${item.id}')">View</button>
                 <button class="btn btn-secondary btn-sm" style="color:var(--danger);" onclick="deleteHistoryItem('${item.id}')">
@@ -859,11 +919,13 @@ async function loadHistoryItem(id) {
         const res = await fetch(`/api/history/${id}`, {
             headers: { "Authorization": `Bearer ${STATE.token}` }
         });
-        if (res.ok) {
-            const data = await res.json();
-            displayMatchResults(data.analysis);
-            navigateTo("results");
+        const data = await parseJsonSafely(res);
+        if (!res.ok || !data) {
+            showToast(getCustomErrorMessage(res, data, "Couldn't load that analysis report. Please try again."), "error");
+            return;
         }
+        displayMatchResults(data.analysis);
+        navigateTo("results");
     } catch (e) {
         showToast("Failed to load analysis.", "error");
     }
@@ -876,10 +938,13 @@ async function deleteHistoryItem(id) {
             method: "DELETE",
             headers: { "Authorization": `Bearer ${STATE.token}` }
         });
-        if (res.ok) {
-            showToast("Report deleted.", "info");
-            fetchHistoryData();
+        const data = await parseJsonSafely(res);
+        if (!res.ok) {
+            showToast(getCustomErrorMessage(res, data, "Couldn't delete that report. Please try again."), "error");
+            return;
         }
+        showToast("Report deleted.", "info");
+        fetchHistoryData();
     } catch (e) {
         showToast("Failed to delete.", "error");
     }
@@ -904,15 +969,9 @@ async function fetchDashboardData() {
             } else {
                 items.forEach(item => {
                     const div = document.createElement("div");
-                    div.style.padding = "12px 14px";
-                    div.style.marginBottom = "8px";
-                    div.style.backgroundColor = "var(--bg-card-subtle)";
-                    div.style.borderRadius = "8px";
-                    div.style.display = "flex";
-                    div.style.justifyContent = "space-between";
-                    div.style.alignItems = "center";
+                    div.className = "dash-history-item";
                     div.innerHTML = `
-                        <div>
+                        <div style="min-width:0; flex:1;">
                             <strong>${escapeHtml(item.job_title)}</strong> @ ${escapeHtml(item.company_name)}
                             <div style="font-size:0.8rem; color:var(--text-muted);">${item.created_at}</div>
                         </div>
@@ -937,18 +996,60 @@ function renderDashboardStats(stats) {
 // -------------------------------------------------------------
 // Utilities
 // -------------------------------------------------------------
+async function parseJsonSafely(res) {
+    try {
+        return await res.json();
+    } catch {
+        return null;
+    }
+}
+
+function getCustomErrorMessage(res, data, fallback) {
+    if (!res) return fallback;
+    if (res.status >= 500) return fallback;
+    if (res.status === 413) return "File is too large. Please upload a document under 16 MB.";
+    if (res.status === 429) return "Too many requests right now. Please wait a moment and try again.";
+
+    const raw = (data && (data.error || data.message)) ? String(data.error || data.message).trim() : "";
+    if (!raw) {
+        if (res.status === 401) return "Your session expired. Please sign in again.";
+        if (res.status === 404) return "Requested item could not be found.";
+        return fallback;
+    }
+
+    // Never surface technical backend exceptions/stack details directly to users
+    const technicalPattern = /(traceback|exception|psycopg|sqlite|sql|errno|keyerror|typeerror|valueerror|attributeerror|stack|line \d+)/i;
+    if (technicalPattern.test(raw)) {
+        return fallback;
+    }
+    return raw;
+}
+
 function showToast(message, type = "info") {
     const container = document.getElementById("toast-container");
     const toast = document.createElement("div");
     toast.className = `toast ${type}`;
-    
-    const icon = type === "success" ? "ph-check-circle" : type === "error" ? "ph-warning-circle" : "ph-info";
+
+    const icon = type === "success"
+        ? "ph-check-circle"
+        : type === "error"
+            ? "ph-warning-circle"
+            : type === "warning"
+                ? "ph-warning"
+                : "ph-info";
     toast.innerHTML = `<i class="ph ${icon}" style="font-size:1.2rem;"></i> <span>${escapeHtml(message)}</span>`;
 
     container.appendChild(toast);
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            toast.classList.add("show");
+        });
+    });
+
     setTimeout(() => {
-        toast.style.opacity = "0";
-        setTimeout(() => toast.remove(), 250);
+        toast.classList.remove("show");
+        toast.classList.add("hide");
+        setTimeout(() => toast.remove(), 350);
     }, 4000);
 }
 
@@ -973,4 +1074,12 @@ function escapeHtml(str) {
 function escapeAttr(str) {
     if (!str) return "";
     return String(str).replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+}
+
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {
+            // Service worker registration is optional
+        });
+    });
 }

@@ -62,8 +62,8 @@ except ImportError:
     serializer = URLSafeTimedSerializer(Config.JWT_SECRET)
 
 def hash_password(password: str) -> str:
-    """Generate secure hash for user password using scrypt/pbkdf2."""
-    return generate_password_hash(password, method='scrypt')
+    """Generate secure hash for user password using PBKDF2-SHA256 (cross-platform)."""
+    return generate_password_hash(password, method="pbkdf2:sha256")
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify password against stored hash."""

@@ -19,3 +19,5 @@ services:
         generateValue: true
       - key: DATABASE_PATH
         value: /tmp/careermatch.db
+      - key: DATABASE_URL
+        sync: false

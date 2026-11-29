@@ -21,13 +21,13 @@ except ImportError:
         print("=" * 60 + "\n")
         sys.exit(1)
 
-from flask import Flask, request, jsonify, render_template, g
+from flask import Flask, request, jsonify, render_template, g, send_from_directory
 from flask_cors import CORS
 from dotenv import load_dotenv
 import json
 
 from config import Config
-from models.database import init_db
+from models.database import init_db, is_postgres
 from models.repositories import (
     UserRepository, ResumeRepository, JobRepository, AnalysisRepository, RoadmapRepository
 )
@@ -65,6 +65,14 @@ roadmap_service = RoadmapService()
 def index():
     return render_template("index.html")
 
+@app.route("/manifest.webmanifest")
+def manifest():
+    return send_from_directory(app.static_folder, "manifest.webmanifest", mimetype="application/manifest+json")
+
+@app.route("/sw.js")
+def service_worker():
+    return send_from_directory(app.static_folder, "sw.js", mimetype="application/javascript")
+
 @app.route("/api/health", methods=["GET"])
 def health():
     return jsonify({
@@ -72,7 +80,7 @@ def health():
         "service": "CareerMatch AI Platform",
         "version": "2.0.0",
         "gemini_model": Config.GEMINI_MODEL,
-        "database": "SQLite/PostgreSQL"
+        "database": "PostgreSQL" if is_postgres() else "SQLite"
     })
 
 # -------------------------------------------------------------
@@ -107,8 +115,9 @@ def register():
             "token": token,
             "user": user
         }), 201
-    except Exception as e:
-        return jsonify({"error": f"Registration failed: {str(e)}"}), 500
+    except Exception:
+        app.logger.exception("Registration failed")
+        return jsonify({"error": "We couldn't create your account right now. Please try again."}), 500
 
 @app.route("/api/auth/login", methods=["POST"])
 def login():
@@ -138,8 +147,9 @@ def login():
             "token": token,
             "user": user_data
         })
-    except Exception as e:
-        return jsonify({"error": f"Login failed: {str(e)}"}), 500
+    except Exception:
+        app.logger.exception("Login failed")
+        return jsonify({"error": "We couldn't sign you in right now. Please try again."}), 500
 
 @app.route("/api/auth/me", methods=["GET"])
 @require_auth
@@ -212,8 +222,9 @@ def upload_resume():
             "resume_id": resume_id,
             "ats_compatibility": ats_audit
         })
-    except Exception as e:
-        return jsonify({"error": f"Upload processing failed: {str(e)}"}), 500
+    except Exception:
+        app.logger.exception("Upload processing failed")
+        return jsonify({"error": "We couldn't process that file. Please try another PDF, DOCX, or TXT document."}), 500
 
 # -------------------------------------------------------------
 # Core Match Analysis (Backward-compatible + Enterprise)
@@ -284,8 +295,9 @@ def match_resume():
                 )
 
         return jsonify(result)
-    except Exception as e:
-        return jsonify({"error": f"Match evaluation failed: {str(e)}"}), 500
+    except Exception:
+        app.logger.exception("Match evaluation failed")
+        return jsonify({"error": "We couldn't complete the match analysis right now. Please try again."}), 500
 
 # -------------------------------------------------------------
 # Resume Analyzer Routes
@@ -307,8 +319,9 @@ def analyze_resume_endpoint():
             "quality_audit": audit,
             "extracted_facts": facts
         })
-    except Exception as e:
-        return jsonify({"error": f"Resume analysis failed: {str(e)}"}), 500
+    except Exception:
+        app.logger.exception("Resume analysis failed")
+        return jsonify({"error": "We couldn't complete the resume audit right now. Please try again."}), 500
 
 @app.route("/api/resumes", methods=["GET"])
 @require_auth
@@ -349,8 +362,9 @@ def optimize_bullet():
 
         result = optimizer_service.optimize_bullet_point(bullet, target_role)
         return jsonify(result)
-    except Exception as e:
-        return jsonify({"error": f"Bullet optimization failed: {str(e)}"}), 500
+    except Exception:
+        app.logger.exception("Bullet optimization failed")
+        return jsonify({"error": "We couldn't rewrite that bullet point right now. Please try again."}), 500
 
 @app.route("/api/optimizer/summary", methods=["POST"])
 def optimize_summary():
@@ -362,8 +376,9 @@ def optimize_summary():
 
         result = optimizer_service.optimize_summary(summary, target_role, top_skills)
         return jsonify(result)
-    except Exception as e:
-        return jsonify({"error": f"Summary optimization failed: {str(e)}"}), 500
+    except Exception:
+        app.logger.exception("Summary optimization failed")
+        return jsonify({"error": "We couldn't optimize your summary right now. Please try again."}), 500
 
 @app.route("/api/resumes/<resume_id>/save-version", methods=["POST"])
 @require_auth
@@ -378,8 +393,9 @@ def save_resume_version(resume_id):
 
         version = ResumeRepository.save_version(resume_id, g.user_id, optimized_text, changelog)
         return jsonify({"message": "Resume version saved successfully.", "version": version})
-    except Exception as e:
-        return jsonify({"error": f"Failed to save version: {str(e)}"}), 500
+    except Exception:
+        app.logger.exception("Failed to save resume version")
+        return jsonify({"error": "We couldn't save this resume version right now. Please try again."}), 500
 
 # -------------------------------------------------------------
 # Multiple Job Comparison Routes
@@ -400,8 +416,9 @@ def compare_jobs():
 
         comparison_results = comparator_service.compare_multiple_jobs(resume_text, jobs)
         return jsonify({"comparisons": comparison_results, "total_compared": len(comparison_results)})
-    except Exception as e:
-        return jsonify({"error": f"Comparison failed: {str(e)}"}), 500
+    except Exception:
+        app.logger.exception("Job comparison failed")
+        return jsonify({"error": "We couldn't complete the job comparison right now. Please try again."}), 500
 
 # -------------------------------------------------------------
 # Skill Roadmap & Analysis History Routes

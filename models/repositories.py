@@ -122,8 +122,8 @@ class ResumeRepository:
         version_id = str(uuid.uuid4())
         conn = get_db_connection()
         cursor = conn.cursor()
-        cursor.execute("SELECT COUNT(*) FROM resume_versions WHERE resume_id = ?", (resume_id,))
-        count = cursor.fetchone()[0]
+        cursor.execute("SELECT COUNT(*) AS count FROM resume_versions WHERE resume_id = ?", (resume_id,))
+        count = cursor.fetchone()["count"]
         version_num = count + 1
         cursor.execute(
             """INSERT INTO resume_versions (id, resume_id, user_id, version_num, optimized_text, changelog)
@@ -277,7 +277,7 @@ class RoadmapRepository:
                 """INSERT INTO skill_gaps 
                    (id, analysis_id, user_id, skill_name, priority, why_it_matters, free_resources, practical_project_ideas, completed)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)""",
-                (gap_id, user_id, analysis_id, gap.get("skill_name", "Skill"),
+                (gap_id, analysis_id, user_id, gap.get("skill_name", "Skill"),
                  gap.get("priority", "Medium"), gap.get("why_it_matters", ""),
                  json.dumps(gap.get("free_resources", [])),
                  json.dumps(gap.get("practical_project_ideas", [])))

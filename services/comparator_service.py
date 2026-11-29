@@ -55,7 +55,7 @@ class JobComparatorService:
                     "match_score": 0,
                     "matched_skills": [],
                     "missing_skills": ["Unable to evaluate"],
-                    "summary": f"Evaluation error: {str(e)}",
+                    "summary": "Could not evaluate this job description right now.",
                     "raw_text": jd_text[:200]
                 })
 

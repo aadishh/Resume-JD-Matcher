@@ -12,7 +12,7 @@ class Config:
     
     # Database
     DATABASE_PATH = os.getenv("DATABASE_PATH", os.path.join(os.path.dirname(__file__), "careermatch.db"))
-    DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DATABASE_PATH}")
+    DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{DATABASE_PATH}"
     
     # Google Gemini AI
     GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "")
